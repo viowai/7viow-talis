@@ -16,7 +16,7 @@ Après une révision par l’IA, continuez à écrire ou cliquez sur **±** pour
 
 ### Installer depuis le DMG
 
-Téléchargez [Talis v1.1.1 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.1.1/talis-v1.1.1-macos-arm64-build45.dmg). Ouvrez l’image disque, faites glisser `Talis.app` vers **Applications**, puis lancez l’app depuis ce dossier. Talis nécessite un Mac Apple Silicon et macOS 13 ou ultérieur.
+Téléchargez [Talis v1.2.0 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.2.0/talis-v1.2.0-macos-arm64-build46.dmg). Ouvrez l’image disque, faites glisser `Talis.app` vers **Applications**, puis lancez l’app depuis ce dossier. Talis nécessite un Mac Apple Silicon et macOS 13 ou ultérieur.
 
 L’app est signée ad hoc et n’a pas été notariée par Apple. Si macOS bloque le premier lancement, vérifiez que le téléchargement provient de ce dépôt et, si l’option est proposée, choisissez **Ouvrir quand même** dans **Réglages Système → Confidentialité et sécurité**. Consultez les [instructions d’Apple pour le premier lancement](https://support.apple.com/en-us/102445).
 
@@ -45,9 +45,9 @@ Pour modifier un texte avec l’IA, ouvrez **Réglages du service d’IA** depui
 
 ## Services d’IA et données
 
-La modification, le choix de modèles et la copie fonctionnent hors ligne. Les fonctions Affiner, Réécrire, Questionner et la création de modèles par IA nécessitent un service accessible. Les fournisseurs avec clé API facturent selon leurs propres conditions. Le mode Abonnement utilise l’abonnement au produit d’IA déjà connecté sur ce Mac, sans clé API distincte.
+La modification, le choix de modèles et la copie fonctionnent hors ligne. Les fonctions Affiner, Réécrire, Questionner et la création de modèles par IA nécessitent un service accessible. Les fournisseurs avec clé API facturent selon leurs propres conditions. Le mode Abonnement utilise un abonnement d’IA via une passerelle partagée compatible, affiche l’état des quotas dans les réglages et ne nécessite pas de clé API distincte.
 
-Les clés API sont stockées dans le trousseau macOS, séparément pour chaque fournisseur. Le mode Abonnement utilise le produit connecté localement et ne copie ni n’enregistre son jeton OAuth. La disponibilité des modèles, comptes, régions et quotas dépend de chaque service. Consultez [les réglages des services d’IA](docs/ai-services.en.md) et [la confidentialité et les données](docs/privacy.en.md).
+Les clés API sont stockées dans le trousseau macOS, séparément pour chaque fournisseur. Le mode Abonnement interroge uniquement la passerelle partagée configurée (HTTP en boucle locale ou HTTPS à distance) et ne copie ni n’enregistre de jeton OAuth. La disponibilité des modèles, comptes, régions et quotas dépend de chaque service. Consultez [les réglages des services d’IA](docs/ai-services.en.md), le [contrat de fournisseur partagé](docs/shared-provider-contract.en.md) et [la confidentialité et les données](docs/privacy.en.md).
 
 Talis copie du texte dans le presse-papiers. Il n’envoie pas de requêtes à votre place et ne transfère pas de pièces jointes. Prompt Service et Talis Codex ne sont pas inclus dans cette version de bureau.
 

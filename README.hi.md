@@ -16,7 +16,7 @@ AI के संशोधन के बाद आप एडिटर में �
 
 ### DMG से इंस्टॉल करें
 
-[Talis v1.1.1 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.1.1/talis-v1.1.1-macos-arm64-build45.dmg) डाउनलोड करें। डिस्क इमेज खोलें, `Talis.app` को **Applications** में खींचें, फिर वहीं से ऐप खोलें। Apple Silicon वाला Mac और macOS 13 या नया संस्करण आवश्यक है।
+[Talis v1.2.0 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.2.0/talis-v1.2.0-macos-arm64-build46.dmg) डाउनलोड करें। डिस्क इमेज खोलें, `Talis.app` को **Applications** में खींचें, फिर वहीं से ऐप खोलें। Apple Silicon वाला Mac और macOS 13 या नया संस्करण आवश्यक है।
 
 ऐप ad-hoc हस्ताक्षरित है और Apple द्वारा notarized नहीं है। पहली बार खोलते समय macOS रोक दे, तो पुष्टि करें कि ऐप इसी repository से डाउनलोड किया है। विकल्प उपलब्ध हो तो **System Settings → Privacy & Security** में **Open Anyway** चुनें। [Apple के पहली बार खोलने के निर्देश](https://support.apple.com/en-us/102445) देखें।
 
@@ -45,9 +45,9 @@ AI से संशोधन कराने के लिए गियर ब�
 
 ## AI सेवाएँ और डेटा
 
-संपादन, टेम्पलेट चुनना और कॉपी करना ऑफलाइन काम करते हैं। Refine, Rewrite, Grill-me और AI से टेम्पलेट बनाने के लिए उपलब्ध सेवा से कनेक्शन चाहिए। API Key वाले प्रदाता अपने नियमों के अनुसार शुल्क लेते हैं। Subscription मोड इस Mac पर पहले से साइन इन किए AI उत्पाद की सदस्यता इस्तेमाल करता है; अलग API Key नहीं चाहिए।
+संपादन, टेम्पलेट चुनना और कॉपी करना ऑफलाइन काम करते हैं। Refine, Rewrite, Grill-me और AI से टेम्पलेट बनाने के लिए उपलब्ध सेवा से कनेक्शन चाहिए। API Key वाले प्रदाता अपने नियमों के अनुसार शुल्क लेते हैं। Subscription मोड संगत साझा गेटवे के माध्यम से AI सदस्यता का उपयोग करता है, सेटिंग में कोटा स्थिति दिखाता है, और अलग API Key नहीं माँगता।
 
-API Key macOS Keychain में हर प्रदाता के लिए अलग सहेजी जाती है। Subscription मोड स्थानीय रूप से साइन इन किए उत्पाद का उपयोग करता है और उसका OAuth token कॉपी या सहेजता नहीं है। मॉडल, खाते, क्षेत्र और उपयोग-सीमा की उपलब्धता सेवा पर निर्भर करती है। [AI सेवा सेटिंग](docs/ai-services.en.md) और [गोपनीयता व डेटा](docs/privacy.en.md) देखें।
+API Key macOS Keychain में हर प्रदाता के लिए अलग सहेजी जाती है। Subscription मोड केवल आपके द्वारा सेट किए गए साझा गेटवे (लोकल लूपबैक पर HTTP या रिमोट पर HTTPS) से जुड़ता है और OAuth token कॉपी या सहेजता नहीं है। मॉडल, खाते, क्षेत्र और उपयोग-सीमा की उपलब्धता सेवा पर निर्भर करती है। [AI सेवा सेटिंग](docs/ai-services.en.md), [साझा प्रदाता अनुबंध](docs/shared-provider-contract.en.md) और [गोपनीयता व डेटा](docs/privacy.en.md) देखें।
 
 Talis टेक्स्ट को clipboard में कॉपी करता है। यह आपकी ओर से AI अनुरोध नहीं भेजता और संलग्न फ़ाइलें स्थानांतरित नहीं करता। Prompt Service और Talis Codex इस desktop संस्करण में शामिल नहीं हैं।
 

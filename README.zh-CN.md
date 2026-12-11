@@ -12,7 +12,7 @@ Talis 是 Mac 上的开源 Prompt 编辑器。按 `Option + Space` 唤起，先�
 
 [查看完整发布文案示例](https://viow.ai/work/talis/)。
 
-当前源码版本：`1.1.1`（Build 45）。
+当前源码版本：`1.2.0`（Build 46）。
 
 连续修改会结合最近 3 轮上下文。打开“修改记录”可在独立窗口回看输入与结果；开始新任务时，用内容区的“清空”按钮。
 
@@ -22,7 +22,7 @@ AI 改完后，可以直接在编辑器里接着写。点 **±** 查看最近一
 
 ### 用 DMG 安装
 
-下载 [Talis v1.1.1 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.1.1/talis-v1.1.1-macos-arm64-build45.dmg)。打开磁盘映像，把 `Talis.app` 拖到「应用程序」，再从「应用程序」打开 Talis。需要 Apple Silicon 和 macOS 13 或更新版本。
+下载 [Talis v1.2.0 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.2.0/talis-v1.2.0-macos-arm64-build46.dmg)。打开磁盘映像，把 `Talis.app` 拖到「应用程序」，再从「应用程序」打开 Talis。需要 Apple Silicon 和 macOS 13 或更新版本。
 
 应用使用 ad-hoc 签名，未经 Apple 公证。如果首次打开时被 macOS 拦截，请先确认文件来自本仓库，再到「系统设置 → 隐私与安全性」选择「仍要打开」（如果系统提供该选项）。见 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445)。 也可以使用下方的源码安装方式。
 
@@ -77,13 +77,13 @@ bash scripts/install_app.sh && open /Applications/Talis.app
 
 ## AI 服务与数据
 
-编辑、模板填空和复制可离线使用。AI 微调、重新生成、追问和 AI 生成模板需要所选服务可用：API Key 厂商按量计费；订阅共享使用本机已登录的对应 AI 产品订阅，不需要另填 API Key。
+编辑、模板填空和复制可离线使用。AI 微调、重新生成、追问和 AI 生成模板需要所选服务可用：API Key 厂商按量计费；订阅共享通过兼容共享网关使用已登录的 AI 产品订阅，不需要另填 API Key。
 
-API Key 组包括 DeepSeek、Kimi、MiniMax、OpenAI API、Anthropic、Google、xAI、腾讯混元、百度文心、阿里通义、字节豆包和智谱 GLM。订阅共享按本机共享网关实际暴露的服务动态列出；当前本机验证可见 Codex、OpenAI、Kimi Work 和 DeepSeek。设置中只显示服务入口，模型版本由 Talis 管理。新安装默认使用 DeepSeek。
+API Key 组包括 DeepSeek、Kimi、MiniMax、OpenAI API、Anthropic、Google、xAI、腾讯混元、百度文心、阿里通义、字节豆包和智谱 GLM。订阅共享按共享网关实际暴露的 provider 动态列出；2026-12-10 本机 Magpie 验证可见 Google AI Studio、Codex、Gemini Web、Kimi Work、MiniMax Code、ZCode、GCP AI、DeepSeek 和 OpenAI API。设置页同时显示当前模型与订阅/充值额度状态，额度用尽的服务保留并标注重置时间。共享网关地址可改：本机回环允许 HTTP，其他地址必须使用 HTTPS；接口见[共享 Provider 契约](docs/shared-provider-contract.md)。新安装默认使用 DeepSeek。
 
 Talis 优先采用官方持续更新的模型别名，其余在使用 AI 时自动查询厂商模型目录，选择同一效率或常规系列中的新正式版本。目录最多每 24 小时刷新一次，获取失败会保留已有选择。厂商更改接口或模型命名体系时，可能仍需更新 App。
 
-模型、账号与区域可用性取决于各自服务。API Key 按厂商分别保存在 macOS 钥匙串中；订阅共享只使用本机已经登录的产品订阅，不复制或保存其 OAuth token。配置方法见 [AI 服务设置](docs/ai-services.md)，数据处理见[隐私与数据](docs/privacy.md)。
+模型、账号与区域可用性取决于各自服务。API Key 按厂商分别保存在 macOS 钥匙串中；订阅共享只使用共享网关背后的产品订阅，不复制或保存其 OAuth token。配置方法见 [AI 服务设置](docs/ai-services.md)，数据处理见[隐私与数据](docs/privacy.md)。
 
 在模板中心的“我的”页点击“管理”可以新增或修改个人模板。切换条目、搜索、关闭窗口或退出 App 时，如有未保存的编辑，会先让你选择继续编辑或放弃修改。
 

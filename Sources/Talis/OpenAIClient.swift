@@ -582,7 +582,7 @@ struct OpenAIClient {
            lowerCode == "insufficient_quota"
             || lowerMessage.contains("no credits remaining")
             || lowerMessage.contains("insufficient_quota") {
-            return L("OpenAI API 余额已用尽。请改用“订阅共享”中的 Codex，或为 OpenAI API 充值。")
+            return L("OpenAI API 余额已用尽。请改用“订阅共享”中的可用服务，或为 OpenAI API 充值。")
         }
         if modelOption.id == AIProvider.codexSubscriptionID,
            lowerMessage.contains("plan isn't eligible") || lowerMessage.contains("plan isn’t eligible") {
@@ -607,7 +607,7 @@ struct OpenAIClient {
                 return L("Codex 订阅当前不可用。请确认已登录 Codex 订阅。")
             }
             if AIProvider.find(modelOption.id)?.requiresAPIKey == false {
-                return L("本机共享服务当前不可用。请确认服务已登录且本地共享网关正在运行。")
+                return L("共享服务当前不可用。请确认网关地址、服务登录状态与网络连接。")
             }
             return L("无法连接 AI 服务，请稍后重试。")
         case .secureConnectionFailed:

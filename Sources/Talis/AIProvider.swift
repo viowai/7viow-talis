@@ -50,10 +50,16 @@ struct AIProvider {
     // Some vendors publish their current model list as a public document.
     // These requests never carry the user's API Key or prompt.
     var catalogDocument: URL? = nil
+    var quota: AILocalSubscriptionQuota? = nil
 
     var name: String { L(nameKey) }
     static func find(_ id: String) -> AIProvider? {
-        all.first { $0.id == id } ?? AILocalSubscriptionCatalog.provider(for: id)
+        if let local = AILocalSubscriptionCatalog.provider(for: id) { return local }
+        if id == codexSubscriptionID,
+           AILocalSubscriptionCatalog.gatewayURL != AILocalSubscriptionCatalog.defaultGatewayURL {
+            return nil
+        }
+        return all.first { $0.id == id }
     }
 
     func select(_ candidates: [AIModelCandidate], excluding: String? = nil) -> String? {

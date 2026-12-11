@@ -37,7 +37,13 @@ let configuration = URLSessionConfiguration.ephemeral
 configuration.protocolClasses = [StubProtocol.self]
 let session = URLSession(configuration: configuration)
 var checks = 0
-func check(_ value: Bool, _ label: String) throws { checks += 1; if !value { throw CheckFailure(description: label) } }
+func check(_ value: Bool, _ label: String) throws {
+    checks += 1
+    if !value {
+        fputs("FAIL CHECK \(checks): \(label)\n", stderr)
+        throw CheckFailure(description: label)
+    }
+}
 func body(_ request: URLRequest) -> [String: Any] {
     var data = request.httpBody ?? Data()
     if data.isEmpty, let stream = request.httpBodyStream {
@@ -66,8 +72,24 @@ let fixture = OpenAIClient(apiKey: "fictional-key", modelOption: .init(id: "fixt
 
 func runChecks() async throws {
     let previousAppLanguage = AppLocalization.preference
-    defer { AppLocalization.preference = previousAppLanguage }
+    let previousGateway = AppIdentity.preferences.string(forKey: "ai.shared-gateway")
+    let previousResolvedModels = AppIdentity.preferences.data(forKey: "ai.resolved-models.v1")
+    defer {
+        AppLocalization.preference = previousAppLanguage
+        if let previousGateway {
+            AppIdentity.preferences.set(previousGateway, forKey: "ai.shared-gateway")
+        } else {
+            AppIdentity.preferences.removeObject(forKey: "ai.shared-gateway")
+        }
+        if let previousResolvedModels {
+            AppIdentity.preferences.set(previousResolvedModels, forKey: "ai.resolved-models.v1")
+        } else {
+            AppIdentity.preferences.removeObject(forKey: "ai.resolved-models.v1")
+        }
+    }
     AppLocalization.preference = .simplifiedChinese
+    AILocalSubscriptionCatalog.setGatewayURL(AILocalSubscriptionCatalog.defaultGatewayURL)
+    AppIdentity.preferences.removeObject(forKey: "ai.resolved-models.v1")
     let connectionError = URLError(.cannotConnectToHost) as NSError
     try check(client("deepseek").requestErrorMessage(for: connectionError) == "无法连接 AI 服务，请稍后重试。",
               "API connection errors are diagnosed from the operation client")
@@ -180,7 +202,7 @@ func runChecks() async throws {
             try check(request.value(forHTTPHeaderField: "Authorization") == nil
                        && request.value(forHTTPHeaderField: "x-api-key") == nil,
                        "subscription model discovery never receives credentials")
-            return catalog(["codex/gpt-6-astra", "codex/gpt-6.1-sol", "deepseek/deepseek-flash"])
+            return catalog(["auto/gpt-6.1-terra", "codex/gpt-6-astra", "codex/gpt-6.1-sol", "deepseek/deepseek-flash"])
         }
         try check(request.url?.path == "/v1/responses", "Codex subscription uses Responses API")
         try check(request.value(forHTTPHeaderField: "Authorization") == nil
@@ -188,7 +210,8 @@ func runChecks() async throws {
                    "Codex subscription inference never receives credentials")
         try check(request.value(forHTTPHeaderField: "Accept") == "text/event-stream", "Responses stream header")
         let payload = body(request)
-        try check(payload["model"] as? String == "codex/gpt-6.1-sol", "Codex model selected from its live directory")
+        try check(payload["model"] as? String == "codex/gpt-6.1-sol",
+                  "Codex model selected from its live directory (got \(payload["model"] as? String ?? "nil"))")
         try check(payload["store"] as? Bool == false && payload["stream"] as? Bool == true,
                    "ChatGPT plan Responses payload is stateless and streaming")
         try check(payload["instructions"] as? String != nil, "Responses system instructions use the supported field")
@@ -230,6 +253,14 @@ func runChecks() async throws {
         }
     }
     reset { request in
+        if request.httpMethod == "GET" {
+            return Reply(["data": [[
+                "id": localKimi.modelID,
+                "owned_by": localKimi.owner,
+                "native_endpoints": ["/v1/chat/completions"],
+                "reasoning_levels": ["low"]
+            ]]])
+        }
         try check(request.url?.path == "/v1/chat/completions", "local Kimi Work uses Chat Completions")
         try check(request.value(forHTTPHeaderField: "Authorization") == nil,
                   "local Kimi Work never receives an API credential")
@@ -260,6 +291,14 @@ func runChecks() async throws {
     let contentEvent: [String: Any] = ["choices": [["delta": ["content": "正文", "reasoning_content": "内部思考"]]]]
     let stopEvent: [String: Any] = ["choices": [["delta": [:], "finish_reason": "stop"]]]
     reset { request in
+        if request.httpMethod == "GET" {
+            return Reply(["data": [[
+                "id": zcode.modelID,
+                "owned_by": zcode.owner,
+                "native_endpoints": ["/v1/chat/completions"],
+                "reasoning_levels": ["low"]
+            ]]])
+        }
         let payload = body(request)
         try check(payload["stream"] as? Bool == true && payload["reasoning_effort"] as? String == "low"
                   && payload["model"] as? String == zcode.modelID, "ZCode enables Chat streaming for the selected model and effort")
@@ -393,8 +432,8 @@ func runChecks() async throws {
         throw error
     } catch {
         try check(error.localizedDescription.contains("订阅共享")
-                  && error.localizedDescription.contains("Codex"),
-                  "OpenAI API quota failure points to the subscription provider")
+                  && error.localizedDescription.contains("可用服务"),
+                  "OpenAI API quota failure points to an available subscription provider")
         try check(StubProtocol.requests.filter { $0.httpMethod == "POST" }.count == 1,
                   "quota failure never silently falls back to another provider")
     }
@@ -419,7 +458,272 @@ func runChecks() async throws {
     let catalogRows = [["id": "group/fixture-choice", "owned_by": "fixture"],
                        ["id": "fixture/direct", "owned_by": "fixture"]]
     let sharedServices = try AILocalSubscriptionCatalog.parseModelsData(JSONSerialization.data(withJSONObject: ["data": catalogRows]))
-    try check(sharedServices.first?.modelID == "group/fixture-choice", "directory selection preserves an explicit group alias")
+    try check(sharedServices.first?.modelID == "fixture/direct", "direct model outranks a routing group")
+    let directRows = [
+        ["id": "auto/gpt-6.1-terra", "owned_by": "codex"],
+        ["id": "codex/gpt-6.1-terra", "owned_by": "codex"],
+        ["id": "group/review", "owned_by": "openai"],
+        ["id": "openai/gpt-6.1-terra", "owned_by": "openai"]
+    ]
+    let directServices = try AILocalSubscriptionCatalog.parseModelsData(
+        JSONSerialization.data(withJSONObject: ["data": directRows])
+    )
+    try check(directServices.first(where: { $0.owner == "codex" })?.modelID == "codex/gpt-6.1-terra",
+              "direct Codex model outranks an auto group")
+    try check(directServices.first(where: { $0.owner == "openai" })?.modelID == "openai/gpt-6.1-terra",
+              "routing group never becomes a provider model")
+    let autoOnly = try AILocalSubscriptionCatalog.parseModelsData(
+        JSONSerialization.data(withJSONObject: ["data": [
+            ["id": "auto/minimax-m4", "owned_by": "minimax-code"]
+        ]])
+    )
+    try check(autoOnly.first?.modelID == "auto/minimax-m4",
+              "auto model is used only when the provider has no direct model")
+    let groupOnly = try AILocalSubscriptionCatalog.parseModelsData(
+        JSONSerialization.data(withJSONObject: ["data": [
+            ["id": "group/only", "owned_by": "group-only"]
+        ]])
+    )
+    try check(groupOnly.isEmpty, "a provider with only a routing group is not listed")
+
+    do {
+        let previousDiscoveredServices = AILocalSubscriptionCatalog.cachedServices
+        let previousDiscoveredQuotas = AILocalSubscriptionCatalog.cachedQuotas
+        defer {
+            AILocalSubscriptionCatalog.save(previousDiscoveredServices)
+            AILocalSubscriptionCatalog.saveQuotas(previousDiscoveredQuotas)
+        }
+        let futureReset = ISO8601DateFormatter().string(from: Date().addingTimeInterval(3600))
+        var quotaRequestSeen = false
+        var legacyQuotaRequestSeen = false
+        reset { request in
+            if request.url?.path == "/v1/models" {
+                try check(request.value(forHTTPHeaderField: "Authorization") == nil,
+                          "local catalog discovery never sends credentials")
+                return Reply(["data": [
+                    ["id": "auto/gpt-6.1-terra", "owned_by": "codex"],
+                    ["id": "codex/gpt-6.1-terra", "owned_by": "codex", "native_endpoints": ["/v1/responses"]],
+                    ["id": "openai/gpt-6.1-terra", "owned_by": "openai", "native_endpoints": ["/v1/chat/completions"]]
+                ]])
+            }
+            if request.url?.path == "/v1/quotas" {
+                quotaRequestSeen = true
+                try check(request.url?.query == nil, "standard quota discovery has no vendor-specific query")
+                try check(request.value(forHTTPHeaderField: "Authorization") == nil,
+                          "quota discovery never sends credentials")
+                return Reply(["data": [
+                    ["provider": "codex", "kind": "subscription", "windows": [
+                        ["name": "7 days", "remaining": 0.0, "resetsAt": futureReset]
+                    ]],
+                    ["provider": "openai", "kind": "balance", "balance": "$10.00", "windows": []]
+                ]])
+            }
+            if request.url?.path == "/v1/magpie/quotas" {
+                legacyQuotaRequestSeen = true
+                try check(request.url?.query == "kept=1", "quota discovery requests the kept snapshot")
+                try check(request.value(forHTTPHeaderField: "Authorization") == nil,
+                          "quota discovery never sends credentials")
+                return Reply(["data": [
+                    ["provider": "codex", "kind": "subscription", "windows": [
+                        ["name": "7 days", "remaining": 0.0, "resetsAt": futureReset]
+                    ]],
+                    ["provider": "openai", "kind": "balance", "balance": "$10.00", "windows": []]
+                ]])
+            }
+            throw CheckFailure(description: "unexpected discovery request \(request.url?.absoluteString ?? "")")
+        }
+        let discovered = await AILocalSubscriptionCatalog.discover(session: session)
+        try check(discovered?.first(where: { $0.owner == "codex" })?.modelID == "codex/gpt-6.1-terra",
+                  "discovery stores the direct model instead of the auto route")
+        try check(quotaRequestSeen && !legacyQuotaRequestSeen,
+                  "discovery prefers the standard quota contract")
+        try check(AILocalSubscriptionCatalog.cachedQuotas["codex"]?.state == .exhausted,
+                  "discovery caches provider quota state")
+        try check(AILocalSubscriptionCatalog.cachedQuotas["openai"]?.state == .available,
+                  "discovery caches positive balances")
+    }
+
+    do {
+        let previousDiscoveredServices = AILocalSubscriptionCatalog.cachedServices
+        let previousDiscoveredQuotas = AILocalSubscriptionCatalog.cachedQuotas
+        defer {
+            AILocalSubscriptionCatalog.save(previousDiscoveredServices)
+            AILocalSubscriptionCatalog.saveQuotas(previousDiscoveredQuotas)
+        }
+        var standardSeen = false
+        var legacySeen = false
+        reset { request in
+            if request.url?.path == "/v1/models" {
+                return Reply(["data": [["id": "fallback/model", "owned_by": "fallback"]]])
+            }
+            if request.url?.path == "/v1/quotas" {
+                standardSeen = true
+                return Reply(["error": ["message": "not found"]], status: 404)
+            }
+            if request.url?.path == "/v1/magpie/quotas" {
+                legacySeen = true
+                return Reply(["data": [[
+                    "provider": "fallback",
+                    "kind": "balance",
+                    "balance": "$3.00",
+                    "windows": []
+                ]]])
+            }
+            throw CheckFailure(description: "unexpected fallback request")
+        }
+        let discovered = await AILocalSubscriptionCatalog.discover(session: session)
+        try check(discovered?.first?.modelID == "fallback/model"
+                  && standardSeen && legacySeen
+                  && AILocalSubscriptionCatalog.cachedQuotas["fallback"]?.state == .available,
+                  "legacy Magpie quota endpoint remains a fallback")
+    }
+
+    do {
+        let previousGateway = AILocalSubscriptionCatalog.gatewayURL
+        let previousDiscoveredServices = AILocalSubscriptionCatalog.cachedServices
+        let previousDiscoveredQuotas = AILocalSubscriptionCatalog.cachedQuotas
+        defer {
+            _ = AILocalSubscriptionCatalog.setGatewayURL(previousGateway)
+            AILocalSubscriptionCatalog.save(previousDiscoveredServices)
+            AILocalSubscriptionCatalog.saveQuotas(previousDiscoveredQuotas)
+        }
+        let gateway = URL(string: "https://shared.example/v1")!
+        try check(AILocalSubscriptionCatalog.setGatewayURL(gateway),
+                  "custom shared gateways accept HTTPS")
+        reset { request in
+            try check(request.url?.host == "shared.example",
+                      "custom gateway discovery reaches the configured host")
+            if request.url?.path == "/v1/models" {
+                return Reply(["data": [
+                    [
+                        "id": "acme-main/model-a",
+                        "owned_by": "acme-main",
+                        "provider_name": "Acme Shared",
+                        "quota_providers": ["acme-main", "acme-backup"],
+                        "native_endpoints": ["/v1/chat/completions"]
+                    ]
+                ]])
+            }
+            if request.url?.path == "/v1/quotas" {
+                return Reply([
+                    ["provider": "acme-main", "kind": "balance", "balance": "$8.00", "windows": []],
+                    ["provider": "acme-backup", "kind": "balance", "balance": "$2.00", "windows": []]
+                ])
+            }
+            throw CheckFailure(description: "unexpected custom gateway request")
+        }
+        let services = await AILocalSubscriptionCatalog.discover(endpoint: gateway, session: session)
+        let customService = services?.first
+        try check(customService?.displayName == "Acme Shared"
+                  && customService?.quotaKeys == ["acme-backup", "acme-main"],
+                  "custom gateways provide display names and quota aliases")
+        let customProviders = AILocalSubscriptionCatalog.providers(
+            from: services ?? [],
+            quotas: AILocalSubscriptionCatalog.cachedQuotas(for: gateway),
+            endpoint: gateway
+        )
+        try check(customProviders.first?.quota?.accountCount == 2
+                  && customProviders.first?.quota?.state == .available,
+                  "custom provider aggregates multiple quota accounts")
+        try check(AILocalSubscriptionCatalog.cachedServices(for: AILocalSubscriptionCatalog.defaultGatewayURL)
+                    .contains(where: { $0.owner == "acme-main" }) == false,
+                  "catalog caches are isolated by gateway")
+    }
+
+    let quotaNow = ISO8601DateFormatter().date(from: "2026-12-10T02:15:00Z")!
+    let quotaRows: [[String: Any]] = [
+        ["provider": "codex", "kind": "subscription", "windows": [
+            ["name": "7 days", "remaining": 0.0, "resetsAt": "2026-12-10T15:52:29+08:00"]
+        ]],
+        ["provider": "codex", "kind": "subscription", "windows": [
+            ["name": "7 days", "remaining": 0.0, "resetsAt": "2026-12-10T15:27:39+08:00"]
+        ]],
+        ["provider": "gemini-web", "kind": "subscription", "windows": [
+            ["name": "5 hours", "remaining": 99.0, "resetsAt": "2026-12-10T12:05:56+08:00"],
+            ["name": "7 days", "remaining": 93.0, "resetsAt": "2026-12-10T19:05:56+08:00"]
+        ]],
+        ["provider": "ai-studio", "kind": "subscription", "windows": [
+            ["name": "pantianmin@gmail.com", "remaining": 100.0, "display": "Ready", "text": true]
+        ]],
+        ["provider": "ai-studio", "kind": "subscription", "windows": [
+            ["name": "viowai.me@gmail.com", "remaining": 100.0, "display": "Ready", "text": true],
+            ["name": "gemini-4-carbon", "remaining": 0.0, "resetsAt": "2026-12-10T16:00:00+08:00"]
+        ]],
+        ["provider": "ai-studio", "kind": "subscription", "windows": [
+            ["name": "viow.me@gmail.com", "remaining": 100.0, "display": "Ready", "text": true],
+            ["name": "gemini-4-carbon", "remaining": 0.0, "resetsAt": "2026-12-10T16:00:00+08:00"]
+        ]],
+        ["provider": "zcode", "kind": "subscription", "windows": [
+            ["name": "5 hours", "remaining": 100.0],
+            ["name": "Weekly", "remaining": 0.0, "resetsAt": "2026-12-12T09:46:14+08:00"]
+        ]],
+        ["provider": "deepseek", "kind": "balance", "balance": "¥53.07", "windows": []],
+        ["provider": "openai", "kind": "balance", "balance": "≈$174.13", "windows": []],
+        ["provider": "gcp-ai", "kind": "subscription", "balance": "$0.00 USD", "windows": [
+            ["name": "Promotional Credits", "remaining": 0.0, "used": 100.0,
+             "display": "$0.00 remaining / $150.00 USD (cached)"]
+        ]],
+        ["provider": "minimax-code", "kind": "subscription", "windows": [
+            ["name": "5 hours", "remaining": 100.0],
+            ["name": "7 days", "remaining": 0.0, "resetsAt": "2026-12-14T16:05:44+08:00"]
+        ]],
+        ["provider": "minimax-cn", "kind": "plan", "windows": [
+            ["name": "5 hours", "remaining": 100.0],
+            ["name": "7 days", "remaining": 50.0]
+        ]]
+    ]
+    let quotas = try AILocalSubscriptionCatalog.parseQuotasData(
+        JSONSerialization.data(withJSONObject: ["data": quotaRows]),
+        now: quotaNow
+    )
+    try check(quotas["codex"]?.state == .exhausted,
+              "all exhausted Codex accounts aggregate to exhausted")
+    try check(quotas["codex"]?.resetsAt == ISO8601DateFormatter().date(from: "2026-12-10T15:27:39+08:00"),
+              "exhausted provider shows the earliest account recovery")
+    try check(quotas["gemini-web"]?.state == .available
+              && quotas["gemini-web"]?.windows.map(\.remaining) == [93.0, 99.0],
+              "available subscription keeps its lowest usage windows")
+    try check(quotas["ai-studio"]?.state == .available
+              && quotas["ai-studio"]?.accountCount == 3
+              && quotas["ai-studio"]?.availableAccounts == 1,
+              "one ready account keeps a multi-account provider available")
+    try check(quotas["zcode"]?.state == .exhausted,
+              "an exhausted weekly window blocks a provider with a fresh 5-hour window")
+    try check(quotas["deepseek"]?.state == .available && quotas["deepseek"]?.balance == "¥53.07",
+              "positive balance provider is available")
+    try check(quotas["openai"]?.state == .available,
+              "approximate dollar balance is parsed as available")
+    try check(quotas["gcp-ai"]?.state == .exhausted && quotas["gcp-ai"]?.balance == "$0.00 USD",
+              "zero balance provider is exhausted")
+    let minimaxQuota = AILocalSubscriptionCatalog.aggregateQuotas(
+        ["minimax-code", "minimax-cn"],
+        from: quotas
+    )
+    try check(minimaxQuota?.state == .available && minimaxQuota?.accountCount == 2,
+              "MiniMax Code and MiniMax API share the auto routing allowance")
+    let sortServices = [
+        AILocalSubscriptionService(owner: "codex", displayName: "Codex",
+                                   providerID: AIProvider.codexSubscriptionID,
+                                   modelID: "codex/gpt-6.1-terra", usesResponsesAPI: true),
+        AILocalSubscriptionService(owner: "deepseek", displayName: "DeepSeek",
+                                   providerID: "local-subscription-deepseek",
+                                   modelID: "deepseek/deepseek-flash", usesResponsesAPI: false),
+        AILocalSubscriptionService(owner: "zcode", displayName: "ZCode",
+                                   providerID: "local-subscription-zcode",
+                                   modelID: "zcode/GLM-5.3", usesResponsesAPI: false)
+    ]
+    let sortQuotas: [String: AILocalSubscriptionQuota] = [
+        "codex": AILocalSubscriptionQuota(state: .exhausted, availableAccounts: 0),
+        "deepseek": AILocalSubscriptionQuota(state: .available),
+        "zcode": AILocalSubscriptionQuota(state: .unknown, availableAccounts: 0)
+    ]
+    let sortedProviders = AILocalSubscriptionCatalog.providers(from: sortServices, quotas: sortQuotas)
+    try check(sortedProviders.map(\.id) == [
+        "local-subscription-deepseek", "local-subscription-zcode", AIProvider.codexSubscriptionID
+    ], "available providers sort before unknown and exhausted")
+    try check(sortedProviders.first?.quota?.state == .available
+              && sortedProviders.last?.quota?.state == .exhausted,
+              "provider quotas stay attached after sorting")
     let ownerSuite = "local.talis.owner-tests." + UUID().uuidString
     let ownerPrefs = UserDefaults(suiteName: ownerSuite)!
     defer { ownerPrefs.removePersistentDomain(forName: ownerSuite) }
@@ -429,13 +733,18 @@ func runChecks() async throws {
         ownerPrefs.set(try JSONSerialization.data(withJSONObject: [cacheKey: [
             "model": "zcode/old-replacement", "attemptedAt": date.timeIntervalSinceReferenceDate - age
         ]]), forKey: "ai.resolved-models.v1")
-        reset { _ in throw CheckFailure(description: "normal selection unexpectedly contacted the directory") }
+        reset { _ in Reply(["data": [[
+            "id": localKimi.modelID,
+            "owned_by": localKimi.owner
+        ]]]) }
         let normal = try await ModelResolver(defaults: ownerPrefs).resolve(option: localKimiOption, apiKey: "", session: session)
-        try check(normal == localKimi.modelID && StubProtocol.requests.isEmpty, "legacy cross-owner cache cannot override selected provider")
+        try check(normal == localKimi.modelID, "legacy cross-owner cache cannot override selected provider")
     }
     let sharedResolver = ModelResolver(defaults: ownerPrefs, now: { date })
     reset { _ in Reply(["data": [
         ["id": localKimi.modelID, "owned_by": localKimi.owner],
+        ["id": "group/kimi-choice", "owned_by": localKimi.owner],
+        ["id": "auto/kimi-choice", "owned_by": localKimi.owner],
         ["id": "zcode/newer", "owned_by": "zcode"],
         ["id": "kimi-work/misleading", "owned_by": "zcode"],
         ["id": "plain-model", "owned_by": localKimi.owner]
@@ -446,7 +755,8 @@ func runChecks() async throws {
     let ownedCache = try await ModelResolver(defaults: ownerPrefs, now: { date }).resolve(option: localKimiOption, apiKey: "", session: session)
     try check(ownedCache == sameOwner && StubProtocol.requests.isEmpty, "owner-verified replacement cache survives restart")
     let expiredOwnerCache = try await ModelResolver(defaults: ownerPrefs, now: { date.addingTimeInterval(25 * 3600) }).resolve(option: localKimiOption, apiKey: "", session: session)
-    try check(expiredOwnerCache == localKimi.modelID, "expired cache returns to the configured rolling alias")
+    try check(expiredOwnerCache == sameOwner,
+              "expired cache falls back to the last directory model when refresh fails")
     reset { request in
         if request.httpMethod == "GET" { return Reply(["data": [["id": "foreign/only", "owned_by": "foreign"]]]) }
         return Reply(["error": ["code": "model_not_found", "message": "removed"]], status: 404)
@@ -641,7 +951,7 @@ var completed = false
 var failure: String?
 Task {
     do { try await runChecks() }
-    catch { failure = String(describing: error) }
+    catch { failure = "after \(checks) checks: \(String(reflecting: error))" }
     completed = true
 }
 let deadline = Date().addingTimeInterval(25)

@@ -113,7 +113,18 @@ actor ModelResolver {
                 return provider.id == AIProvider.codexSubscriptionID
                     && (item["id"] as? String)?.hasPrefix("codex/") == true
             }
-            result += eligible.compactMap(Self.candidate)
+            if owner == nil {
+                result += eligible.compactMap(Self.candidate)
+            } else {
+                let direct = eligible.filter { item in
+                    guard let id = item["id"] as? String else { return false }
+                    return !id.hasPrefix("group/") && !id.hasPrefix("auto/")
+                }
+                let automatic = eligible.filter { item in
+                    (item["id"] as? String)?.hasPrefix("auto/") == true
+                }
+                result += (direct.isEmpty ? automatic : direct).compactMap(Self.candidate)
+            }
             let cursor: String?
             let parameter: String
             if json["has_more"] as? Bool == true {

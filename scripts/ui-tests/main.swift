@@ -229,13 +229,12 @@ checkStreamPreview(option: OpenAIClient.modelOption(for: "deepseek"),
                    last: #"data: {"choices":[{"delta":{"content":"已完成"},"finish_reason":"stop"}]}"# + "\n\ndata: [DONE]\n\n",
                    finalText: "预览片段已完成")
 func checkZCodeStreamPreview() {
-    let key = "ai.local-subscriptions.catalog"
-    let existing = AppIdentity.preferences.data(forKey: key)
+    let existing = AILocalSubscriptionCatalog.cachedServices
     let zcode = AILocalSubscriptionService(owner: "zcode", displayName: "ZCode", providerID: "local-subscription-zcode",
                                            modelID: "zcode/GLM-5.3", usesResponsesAPI: false, chatReasoningEffort: "low")
     AILocalSubscriptionCatalog.save([zcode])
     defer {
-        if let existing { AppIdentity.preferences.set(existing, forKey: key) } else { AppIdentity.preferences.removeObject(forKey: key) }
+        AILocalSubscriptionCatalog.save(existing)
     }
     checkStreamPreview(option: .init(id: zcode.providerID, title: zcode.displayName, model: zcode.modelID,
                                      baseURL: AILocalSubscriptionCatalog.endpoint),
@@ -2021,11 +2020,15 @@ expect(keyPageLink.contentTintColor.map { colorsMatch($0, AppTheme.accentTextCol
        "the real external-key link uses the readable brand action color instead of looking like passive body copy")
 authModes.selectedSegment = 1
 triggerAction(authModes)
-expect(providers.numberOfItems >= 1 && providers.itemTitles.contains("Codex"),
+expect(providers.numberOfItems >= 1 && providers.itemTitles.contains(where: { $0.hasPrefix("Codex") }),
        "subscription mode always exposes Codex and includes every discovered local service")
 expect(AppSettings.modelID == "deepseek",
        "switching authentication method changes the form without saving a provider")
 let codexStatus = settingViews.compactMap { $0 as? NSTextField }.first { $0.accessibilityLabel() == "设置状态" }!
+let sharedGatewayField = settingViews.compactMap { $0 as? NSTextField }.first { $0.accessibilityLabel() == "共享网关" }!
+expect(!sharedGatewayField.isHiddenOrHasHiddenAncestor
+       && sharedGatewayField.stringValue == AILocalSubscriptionCatalog.defaultGatewayURL.absoluteString,
+       "subscription settings expose the configurable shared gateway")
 expect(!settingSecret.isEnabled
        && keyPageLink.isHiddenOrHasHiddenAncestor
        && button("移除 API Key…", in: settings.window!.contentView!).isHiddenOrHasHiddenAncestor
@@ -2043,13 +2046,44 @@ let localCatalogFixture = Data("""
 let localServices = try! AILocalSubscriptionCatalog.parseModelsData(localCatalogFixture)
 expect(localServices.map(\.owner) == ["codex", "openai", "kimi-work", "deepseek"],
        "subscription discovery groups every local gateway service by owner")
-expect(AILocalSubscriptionCatalog.providers(from: localServices).map(\.name)
-       == ["Codex", "OpenAI", "Kimi Work", "DeepSeek"],
+expect(AILocalSubscriptionCatalog.providers(from: localServices, quotas: [:]).map(\.name)
+       == ["Codex", "OpenAI API", "Kimi Work", "DeepSeek"],
        "subscription discovery exposes all local shareable service names")
+let availableQuota = AILocalSubscriptionQuota(
+    state: .available,
+    windows: [.init(name: "7 days", remaining: 93)],
+    accountCount: 3,
+    availableAccounts: 3
+)
+expect(availableQuota.localizedSummary.contains("3/3 个账户可用")
+       && availableQuota.localizedSummary.contains("7 天 93%"),
+       "quota summary exposes account count and the limiting usage window")
+AppLocalization.preference = .english
+expect(availableQuota.localizedSummary.contains("3/3 accounts available")
+       && availableQuota.localizedSummary.contains("7 days 93%"),
+       "quota summary follows the English UI")
+AppLocalization.preference = .simplifiedChinese
+let exhaustedQuota = AILocalSubscriptionQuota(
+    state: .exhausted,
+    availableAccounts: 0,
+    resetsAt: Date(timeIntervalSince1970: 0)
+)
+expect(exhaustedQuota.localizedSummary.contains("额度用尽")
+       && exhaustedQuota.localizedSummary.contains("重置"),
+       "quota summary explains exhaustion and its reset")
+let quotaSortedProviders = AILocalSubscriptionCatalog.providers(from: localServices, quotas: [
+    "codex": AILocalSubscriptionQuota(state: .exhausted, availableAccounts: 0),
+    "openai": AILocalSubscriptionQuota(state: .available),
+    "kimi-work": AILocalSubscriptionQuota(state: .unknown, availableAccounts: 0),
+    "deepseek": AILocalSubscriptionQuota(state: .available)
+])
+expect(quotaSortedProviders.map(\.name) == ["OpenAI API", "DeepSeek", "Kimi Work", "Codex"],
+       "available shared services sort before unknown and exhausted services")
 expect(localServices.first(where: { $0.owner == "kimi-work" })?.chatReasoningEffort == "low"
        && localServices.first(where: { $0.owner == "deepseek" })?.chatReasoningEffort == nil,
        "local services only request a reasoning level their catalog actually supports")
-let catalogDefaultsKey = "ai.local-subscriptions.catalog"
+let catalogDefaultsKey = "ai.local-subscriptions.catalog.v2."
+    + AILocalSubscriptionCatalog.defaultGatewayURL.absoluteString
 let oldCatalogData = AppIdentity.preferences.data(forKey: catalogDefaultsKey)
 AppIdentity.preferences.set(Data("""
 [{"owner":"kimi-work","displayName":"Kimi Work","providerID":"local-subscription-kimi-work","modelID":"kimi-work/k3d1-agent","usesResponsesAPI":false}]
@@ -2063,7 +2097,7 @@ if let oldCatalogData {
 }
 AILocalSubscriptionCatalog.save(localServices)
 let previousLocalModelID = AppSettings.modelID
-let localOpenAIProvider = AILocalSubscriptionCatalog.providers(from: localServices)[1]
+let localOpenAIProvider = AILocalSubscriptionCatalog.providers(from: localServices, quotas: [:])[1]
 AppSettings.modelID = localOpenAIProvider.id
 expect(AppSettings.modelOption.id == localOpenAIProvider.id
        && AppSettings.modelOption.model == "openai/gpt-6.1-terra",
@@ -2084,6 +2118,15 @@ let previousSubscriptionEndpoint = AppIdentity.preferences.string(forKey: endpoi
 AppSettings.setEndpoint(URL(string: "http://127.0.0.1:3425/v1")!, providerID: codexProvider.id)
 expect(AppSettings.endpoint(for: codexProvider).absoluteString == "http://127.0.0.1:3425/v1",
        "the subscription provider may save its loopback HTTP endpoint")
+let previousGateway = AppIdentity.preferences.string(forKey: "ai.shared-gateway")
+_ = AILocalSubscriptionCatalog.setGatewayURL(URL(string: "https://shared.example/v1")!)
+expect(AppSettings.endpoint(for: codexProvider).absoluteString == "https://shared.example/v1",
+       "the subscription provider follows a remote HTTPS shared gateway")
+if let previousGateway {
+    AppIdentity.preferences.set(previousGateway, forKey: "ai.shared-gateway")
+} else {
+    AppIdentity.preferences.removeObject(forKey: "ai.shared-gateway")
+}
 if let previousSubscriptionEndpoint {
     AppIdentity.preferences.set(previousSubscriptionEndpoint, forKey: endpointKey)
 } else {
@@ -2421,7 +2464,7 @@ func verifyLocalization() {
     let settingsLabels = views(settingsProbeContent).compactMap { $0 as? NSTextField }.map(\.stringValue)
     expect(settingsLabels.contains("Settings") && settingsLabels.contains("General") && settingsLabels.contains("AI Service"),
            "settings separates app-level General controls from AI service configuration")
-    expect(settingsLabels.contains("Choose how Talis connects. API keys stay in macOS Keychain; subscriptions use the account already signed in on this Mac.")
+    expect(settingsLabels.contains("Choose how Talis connects. API keys stay in macOS Keychain; Subscription uses a compatible shared gateway.")
            && settingsLabels.contains("Talis never shows saved keys or copies sign-in credentials.")
            && settingsLabels.filter { $0.contains("Keychain") }.count == 1,
            "AI Service introduction, current status and privacy boundary no longer repeat the same storage fact")
@@ -2541,7 +2584,7 @@ func verifyLocalization() {
     settingsContent.layoutSubtreeIfNeeded()
     let languageGrid = views(settingsContent).compactMap { $0 as? NSGridView }.max { $0.numberOfRows < $1.numberOfRows }!
     let saveFrame = button("Save Service Settings", in: settingsContent).convert(button("Save Service Settings", in: settingsContent).bounds, to: settingsContent)
-    expect(saveFrame.maxY <= settingsContent.bounds.maxY && languageGrid.numberOfRows == 5, "English settings keep the five AI rows and the save action inside the window")
+    expect(saveFrame.maxY <= settingsContent.bounds.maxY && languageGrid.numberOfRows == 6, "English settings keep the six AI rows and the save action inside the window")
     languageSettings.window?.orderOut(nil)
 
     let languagePanel = ClarificationPanelView(frame: NSRect(x: 0, y: 0, width: 620, height: 460))

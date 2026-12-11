@@ -16,7 +16,7 @@ Depois que a IA revisar o texto, continue escrevendo ou clique em **±** para ve
 
 ### Instalar pelo DMG
 
-Baixe o [Talis v1.1.1 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.1.1/talis-v1.1.1-macos-arm64-build45.dmg). Abra a imagem de disco, arraste `Talis.app` para **Aplicativos** e abra o app nessa pasta. É necessário um Mac com Apple Silicon e macOS 13 ou posterior.
+Baixe o [Talis v1.2.0 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.2.0/talis-v1.2.0-macos-arm64-build46.dmg). Abra a imagem de disco, arraste `Talis.app` para **Aplicativos** e abra o app nessa pasta. É necessário um Mac com Apple Silicon e macOS 13 ou posterior.
 
 O app tem assinatura ad-hoc e não foi notarizado pela Apple. Se o macOS bloquear a primeira abertura, confirme que o download veio deste repositório e, se a opção aparecer, selecione **Abrir Mesmo Assim** em **Ajustes do Sistema → Privacidade e Segurança**. Consulte as [instruções da Apple para abrir apps](https://support.apple.com/en-us/102445).
 
@@ -45,9 +45,9 @@ Para revisar o texto com IA, abra **Ajustes do Serviço de IA** pelo botão de e
 
 ## Serviços de IA e dados
 
-Edição, seleção de modelos e cópia funcionam offline. Aprimorar, reescrever, perguntar e gerar modelos com IA exigem um serviço disponível. Provedores com API Key cobram conforme as próprias condições. O modo Assinatura usa a assinatura do produto de IA já conectado neste Mac e não exige uma API Key separada.
+Edição, seleção de modelos e cópia funcionam offline. Aprimorar, reescrever, perguntar e gerar modelos com IA exigem um serviço disponível. Provedores com API Key cobram conforme as próprias condições. O modo Assinatura usa uma assinatura de IA por meio de um gateway compartilhado compatível, exibe o status de cota nos Ajustes e não exige uma API Key separada.
 
-As API Keys são salvas no Chaveiro do macOS, separadas por provedor. O modo Assinatura usa o produto conectado localmente e não copia nem salva seu token OAuth. A disponibilidade de modelos, contas, regiões e cotas depende de cada serviço. Consulte [serviços de IA](docs/ai-services.en.md) e [privacidade e dados](docs/privacy.en.md).
+As API Keys são salvas no Chaveiro do macOS, separadas por provedor. O modo Assinatura acessa apenas o gateway compartilhado configurado (HTTP em loopback local ou HTTPS remoto) e não copia nem salva tokens OAuth. A disponibilidade de modelos, contas, regiões e cotas depende de cada serviço. Consulte [serviços de IA](docs/ai-services.en.md), o [contrato de provedor compartilhado](docs/shared-provider-contract.en.md) e [privacidade e dados](docs/privacy.en.md).
 
 O Talis copia texto para a área de transferência. Ele não envia pedidos por você nem transfere anexos. Prompt Service e Talis Codex não fazem parte desta versão para desktop.
 

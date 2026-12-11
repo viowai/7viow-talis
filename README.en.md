@@ -12,7 +12,7 @@ Talis is an open-source prompt editor for Mac. Press `Option + Space` to open it
 
 [See the launch brief from first draft to final prompt](https://viow.ai/work/talis/en/).
 
-Current source version: `1.1.1` (Build 45).
+Current source version: `1.2.0` (Build 46).
 
 Consecutive revisions use the latest 3 rounds as context. Open **Revision History** to review inputs and results from the current session. Use **Clear** in the editor to start a new task.
 
@@ -22,7 +22,7 @@ After an AI edit, keep writing in the editor or click **±** to see exactly what
 
 ### Install from the DMG
 
-Download the [Talis v1.1.1 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.1.1/talis-v1.1.1-macos-arm64-build45.dmg). Open the disk image, drag `Talis.app` to **Applications**, then open it from **Applications**. The app requires Apple Silicon and macOS 13 or later.
+Download the [Talis v1.2.0 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.2.0/talis-v1.2.0-macos-arm64-build46.dmg). Open the disk image, drag `Talis.app` to **Applications**, then open it from **Applications**. The app requires Apple Silicon and macOS 13 or later.
 
 The app is ad-hoc signed and is not notarized by Apple. If macOS blocks the first launch, confirm that you downloaded the app from this repository, then choose **Open Anyway** in **System Settings → Privacy & Security** if the option is available. See [Apple’s first-launch instructions](https://support.apple.com/en-us/102445). You can also build and install from source below.
 
@@ -79,13 +79,13 @@ System templates cover writing, editing, presentations, interface design and rev
 
 ## AI Services and Data
 
-Editing, template selection, and copying work offline. Refine, Rewrite, Grill-me, and AI-generated templates require a reachable service. API-key providers bill through their own consoles. Subscription mode uses the AI product subscription already signed in on this Mac and does not require a separate API key.
+Editing, template selection, and copying work offline. Refine, Rewrite, Grill-me, and AI-generated templates require a reachable service. API-key providers bill through their own consoles. Subscription mode uses an AI product subscription through a compatible shared gateway and does not require a separate API key.
 
-API-key providers include DeepSeek, Kimi, MiniMax, OpenAI API, Anthropic, Google, xAI, Tencent Hunyuan, Baidu ERNIE, Alibaba Qwen, ByteDance Doubao, and Zhipu GLM. Subscription mode lists every service exposed by the local shared gateway; the verified current list is Codex, OpenAI, Kimi Work, and DeepSeek. New source installations default to DeepSeek.
+API-key providers include DeepSeek, Kimi, MiniMax, OpenAI API, Anthropic, Google, xAI, Tencent Hunyuan, Baidu ERNIE, Alibaba Qwen, ByteDance Doubao, and Zhipu GLM. Subscription mode lists every provider exposed by the shared gateway. Magpie on this Mac was verified on 2026-12-10 with Google AI Studio, Codex, Gemini Web, Kimi Work, MiniMax Code, ZCode, GCP AI, DeepSeek, and OpenAI API. Settings shows the selected model and subscription or top-up quota status; exhausted services remain visible with their reset time. The shared gateway address is configurable: local loopback may use HTTP, and every other host must use HTTPS. See the [Shared Provider Contract](docs/shared-provider-contract.en.md). New source installations default to DeepSeek.
 
 Talis prefers official rolling model aliases. For providers without one, it may refresh the provider catalog and choose a current standard text model at most once every 24 hours. If a catalog request fails, Talis keeps the existing choice. Provider changes may still require an app update.
 
-Model, account, region, and quota availability are controlled by each service. API keys are stored by provider in macOS Keychain. Subscription mode uses the local signed-in product and does not copy or save its OAuth token. See [AI service settings](docs/ai-services.en.md) and [Privacy and data](docs/privacy.en.md).
+Model, account, region, and quota availability are controlled by each service. API keys are stored by provider in macOS Keychain. Subscription mode uses the product subscription behind the shared gateway and does not copy or save its OAuth token. See [AI service settings](docs/ai-services.en.md) and [Privacy and data](docs/privacy.en.md).
 
 During AI processing, editing is locked and the main action changes to **Stop**. The original text is preserved when a request stops or fails, and a late response cannot overwrite newer edits.
 

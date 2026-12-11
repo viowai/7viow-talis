@@ -16,7 +16,7 @@ Después de una revisión de la IA, puedes seguir escribiendo o pulsar **±** pa
 
 ### Instalar desde el DMG
 
-Descarga [Talis v1.1.1 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.1.1/talis-v1.1.1-macos-arm64-build45.dmg). Abre la imagen de disco, arrastra `Talis.app` a **Aplicaciones** y ejecuta la app desde allí. Requiere un Mac con Apple Silicon y macOS 13 o posterior.
+Descarga [Talis v1.2.0 DMG](https://github.com/viowai/7viow-talis/releases/download/v1.2.0/talis-v1.2.0-macos-arm64-build46.dmg). Abre la imagen de disco, arrastra `Talis.app` a **Aplicaciones** y ejecuta la app desde allí. Requiere un Mac con Apple Silicon y macOS 13 o posterior.
 
 La app tiene firma ad-hoc y Apple no la ha notarizado. Si macOS bloquea el primer inicio, confirma que descargaste la app de este repositorio y, si aparece la opción, elige **Abrir igualmente** en **Ajustes del Sistema → Privacidad y seguridad**. Consulta las [instrucciones de Apple para abrir apps](https://support.apple.com/en-us/102445).
 
@@ -45,9 +45,9 @@ Para revisar el texto con IA, abre **Ajustes del servicio de IA** desde el botó
 
 ## Servicios de IA y datos
 
-La edición, la selección de plantillas y la copia funcionan sin conexión. Refinar, reescribir, preguntar y generar plantillas con IA requieren un servicio disponible. Los proveedores con API Key cobran según sus propias condiciones. El modo Suscripción usa la suscripción del producto de IA que ya está iniciada en este Mac y no requiere una API Key aparte.
+La edición, la selección de plantillas y la copia funcionan sin conexión. Refinar, reescribir, preguntar y generar plantillas con IA requieren un servicio disponible. Los proveedores con API Key cobran según sus propias condiciones. El modo Suscripción usa una suscripción de IA mediante una pasarela compartida compatible, muestra el estado de cuota en Ajustes y no requiere una API Key aparte.
 
-Las API Key se guardan en el Llavero de macOS, separadas por proveedor. El modo Suscripción utiliza el producto ya iniciado localmente y no copia ni guarda su token OAuth. La disponibilidad de modelos, cuentas, regiones y cuotas depende de cada servicio. Consulta [servicios de IA](docs/ai-services.en.md) y [privacidad y datos](docs/privacy.en.md).
+Las API Key se guardan en el Llavero de macOS, separadas por proveedor. El modo Suscripción accede únicamente a la pasarela compartida configurada (HTTP en bucle local o HTTPS remoto) y no copia ni guarda tokens OAuth. La disponibilidad de modelos, cuentas, regiones y cuotas depende de cada servicio. Consulta [servicios de IA](docs/ai-services.en.md), el [contrato de proveedor compartido](docs/shared-provider-contract.en.md) y [privacidad y datos](docs/privacy.en.md).
 
 Talis copia texto al portapapeles. No envía solicitudes en tu nombre ni transfiere archivos adjuntos. El Servicio Prompt y Talis Codex no forman parte de esta versión de escritorio.
 

@@ -16,7 +16,7 @@ The commands must execute on the Mac where Talis will be installed. The agent mu
 
 Codex on the local Mac is verified. Claude Code, Cursor, Gemini CLI, VS Code local agents, Devin Desktop, Windsurf, and similar environments may work when their commands run locally, but those integrations have not each been tested.
 
-Installation does not require a Talis API key. For AI features, configure a provider key in the app or select **Subscription** and one of the services exposed by the local shared gateway. Do not send API keys, system passwords, or verification codes to the installation chat.
+Installation does not require a Talis API key. For AI features, configure a provider key in the app or select **Subscription** and one of the services exposed by the shared gateway. Do not send API keys, system passwords, or verification codes to the installation chat.
 
 ## Instructions for the Agent
 

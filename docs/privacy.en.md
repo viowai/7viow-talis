@@ -6,7 +6,7 @@
 
 Editing, template selection, and copying are handled locally. When you choose **Refine**, **Rewrite**, **Grill-me**, or generate a reusable template, Talis sends the input, recent context, or Grill-me answers needed for that operation to the model service you selected.
 
-API-key requests go directly from the app to the selected provider endpoint. A custom endpoint receives the request at the URL you entered. Subscription mode sends requests through the trusted local shared gateway; Talis does not read or save any product OAuth token. The desktop app does not connect to a Talis account server, telemetry service, or crash-reporting service. Each model provider processes received requests under its own policy.
+API-key requests go directly from the app to the selected provider endpoint. A custom endpoint receives the request at the URL you entered. Subscription mode sends requests through the shared gateway you configured; local loopback may use HTTP, and every other host must use HTTPS. Talis does not read or save any product OAuth token. The desktop app does not connect to a Talis account server, telemetry service, or crash-reporting service. The gateway operator and each model provider process received requests under their own policies.
 
 To keep model versions current, Talis may query the selected provider's model API or public model catalog when AI is used. Public catalog requests do not contain an API key, user text, or conversation context. Authenticated model-list requests use only the selected provider's key. Catalog results are cached locally.
 
@@ -14,7 +14,7 @@ To keep model versions current, Talis may query the selected provider's model AP
 
 ## Local Storage
 
-Personal templates and system-template overrides are stored in `~/Library/Application Support/Talis`. Provider, endpoint, resolved model IDs, and catalog refresh times are stored in app preferences.
+Personal templates and system-template overrides are stored in `~/Library/Application Support/Talis`. Provider, endpoint, shared gateway address, per-gateway provider and quota caches, resolved model IDs, and catalog refresh times are stored in app preferences.
 
 Ordinary drafts and editing history exist only in the current app process. Escape, closing the window, or the global shortcut ends the current quick session. The latest text and revision history can be explicitly restored during the same process. Quitting the app does not persist the ordinary draft.
 
